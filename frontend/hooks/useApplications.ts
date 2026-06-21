@@ -1,14 +1,15 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, Application, ApplicationCreate, Status } from "@/lib/api";
+import { api, Application, ApplicationCreate, Status, Term } from "@/lib/api";
 
-export function useApplications(status?: Status, company?: string) {
+export function useApplications(status?: Status, company?: string, term?: Term) {
   return useQuery<Application[]>({
-    queryKey: ["applications", status, company],
+    queryKey: ["applications", status, company, term],
     queryFn: async () => {
       const params: Record<string, string> = {};
       if (status) params.status = status;
       if (company) params.company = company;
+      if (term) params.term = term;
       const { data } = await api.get("/applications", { params });
       return data;
     },

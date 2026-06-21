@@ -1,26 +1,28 @@
 "use client";
 import { useState } from "react";
 import { useApplications } from "@/hooks/useApplications";
-import { Application, Status } from "@/lib/api";
+import { Application, Status, Term } from "@/lib/api";
 import { ApplicationTable } from "@/components/ApplicationTable";
-import { KanbanBoard } from "@/components/KanbanBoard";
+import { FlowSankey } from "@/components/FlowSankey";
 import { DetailPanel } from "@/components/DetailPanel";
 import { AddApplicationModal } from "@/components/AddApplicationModal";
 import { FilterBar } from "@/components/FilterBar";
 import { ScrapeBar } from "@/components/ScrapeBar";
 
-type View = "table" | "kanban";
+type View = "table" | "flow";
 
 export default function Home() {
   const [view, setView] = useState<View>("table");
   const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
   const [companyFilter, setCompanyFilter] = useState("");
+  const [termFilter, setTermFilter] = useState<Term | "all">("Summer 2027");
   const [selected, setSelected] = useState<Application | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
   const { data: apps = [], isLoading } = useApplications(
     statusFilter === "all" ? undefined : statusFilter,
-    companyFilter || undefined
+    companyFilter || undefined,
+    termFilter === "all" ? undefined : termFilter
   );
 
   return (
@@ -29,7 +31,9 @@ export default function Home() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-gray-900">Internship Tracker</h1>
-            <p className="text-xs text-gray-400 mt-0.5">{apps.length} applications</p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {apps.length} applications · {termFilter}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex rounded-lg border border-gray-200 overflow-hidden">
@@ -40,10 +44,10 @@ export default function Home() {
                 Table
               </button>
               <button
-                onClick={() => setView("kanban")}
-                className={`px-3 py-1.5 text-xs font-medium ${view === "kanban" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+                onClick={() => setView("flow")}
+                className={`px-3 py-1.5 text-xs font-medium ${view === "flow" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
               >
-                Kanban
+                Flow
               </button>
             </div>
             <button className="btn-primary text-sm" onClick={() => setAddOpen(true)}>
@@ -61,8 +65,10 @@ export default function Home() {
         <FilterBar
           status={statusFilter}
           company={companyFilter}
+          term={termFilter}
           onStatusChange={setStatusFilter}
           onCompanyChange={setCompanyFilter}
+          onTermChange={setTermFilter}
         />
       </div>
 
@@ -72,16 +78,11 @@ export default function Home() {
         ) : view === "table" ? (
           <ApplicationTable apps={apps} onSelect={setSelected} />
         ) : (
-          <KanbanBoard apps={apps} onSelect={setSelected} />
+          <FlowSankey apps={apps} />
         )}
       </main>
 
-      {selected && (
-        <DetailPanel
-          app={selected}
-          onClose={() => setSelected(null)}
-        />
-      )}
+      {selected && <DetailPanel app={selected} onClose={() => setSelected(null)} />}
 
       <AddApplicationModal open={addOpen} onClose={() => setAddOpen(false)} />
     </div>

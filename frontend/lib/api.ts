@@ -28,6 +28,7 @@ export interface Application {
   notes?: string;
   job_description?: string;
   fit_score?: number;
+  term?: Term;
 }
 
 export interface ApplicationCreate {
@@ -42,6 +43,7 @@ export interface ApplicationCreate {
   deadline?: string;
   notes?: string;
   job_description?: string;
+  term?: Term;
 }
 
 export interface Profile {
@@ -67,6 +69,10 @@ export const STATUS_LABELS: Record<Status, string> = {
   offer: "Offer",
   rejected: "Rejected",
 };
+
+export type Term = "Summer 2026" | "Fall 2026" | "Spring 2027" | "Summer 2027";
+
+export const TERMS: Term[] = ["Summer 2026", "Fall 2026", "Spring 2027", "Summer 2027"];
 
 export const STATUS_COLORS: Record<Status, string> = {
   saved: "bg-slate-100 text-slate-700",

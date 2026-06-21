@@ -96,3 +96,13 @@ def test_profile_update(client: TestClient):
     data = resp.json()
     assert data["email"] == "ethan@example.com"
     assert data["skills"] == "Python, C#"
+
+
+def test_filter_by_term(client: TestClient):
+    client.post("/applications", json={"company": "OldCo", "role": "Intern", "term": "Summer 2026"})
+    client.post("/applications", json={"company": "NewCo", "role": "Intern", "term": "Summer 2027"})
+
+    resp = client.get("/applications", params={"term": "Summer 2027"})
+    apps = resp.json()
+    assert len(apps) == 1
+    assert apps[0]["company"] == "NewCo"

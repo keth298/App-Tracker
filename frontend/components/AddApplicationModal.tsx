@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useCreateApplication } from "@/hooks/useApplications";
-import { ApplicationCreate, Status } from "@/lib/api";
+import { ApplicationCreate, Status, Term, TERMS } from "@/lib/api";
 
 interface Props {
   open: boolean;
@@ -16,6 +16,7 @@ export function AddApplicationModal({ open, onClose }: Props) {
     company: "",
     role: "",
     status: "saved",
+    term: "Summer 2027",
   });
 
   if (!open) return null;
@@ -28,7 +29,7 @@ export function AddApplicationModal({ open, onClose }: Props) {
     e.preventDefault();
     if (!form.company || !form.role) return;
     await create.mutateAsync(form);
-    setForm({ company: "", role: "", status: "saved" });
+    setForm({ company: "", role: "", status: "saved", term: "Summer 2027" });
     onClose();
   }
 
@@ -58,6 +59,19 @@ export function AddApplicationModal({ open, onClose }: Props) {
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s.charAt(0).toUpperCase() + s.slice(1)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Term">
+            <select
+              className="input"
+              value={form.term}
+              onChange={(e) => set("term", e.target.value)}
+            >
+              {TERMS.map((t) => (
+                <option key={t} value={t}>
+                  {t}
                 </option>
               ))}
             </select>
