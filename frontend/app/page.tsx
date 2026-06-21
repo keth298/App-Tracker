@@ -15,14 +15,14 @@ export default function Home() {
   const [view, setView] = useState<View>("table");
   const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
   const [companyFilter, setCompanyFilter] = useState("");
-  const [termFilter, setTermFilter] = useState<Term>("Summer 2027");
+  const [termFilter, setTermFilter] = useState<Term | "all">("Summer 2027");
   const [selected, setSelected] = useState<Application | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
   const { data: apps = [], isLoading } = useApplications(
     statusFilter === "all" ? undefined : statusFilter,
     companyFilter || undefined,
-    termFilter
+    termFilter === "all" ? undefined : termFilter
   );
 
   return (

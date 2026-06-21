@@ -6,10 +6,10 @@ const ALL_STATUSES: (Status | "all")[] = ["all", "saved", "applied", "oa", "inte
 interface Props {
   status: Status | "all";
   company: string;
-  term: Term;
+  term: Term | "all";
   onStatusChange: (s: Status | "all") => void;
   onCompanyChange: (c: string) => void;
-  onTermChange: (t: Term) => void;
+  onTermChange: (t: Term | "all") => void;
 }
 
 export function FilterBar({
@@ -25,8 +25,9 @@ export function FilterBar({
       <select
         className="input text-sm w-44"
         value={term}
-        onChange={(e) => onTermChange(e.target.value as Term)}
+        onChange={(e) => onTermChange(e.target.value as Term | "all")}
       >
+        <option value="all">All</option>
         {TERMS.map((t) => (
           <option key={t} value={t}>
             {t}
