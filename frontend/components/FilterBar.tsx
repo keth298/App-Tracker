@@ -1,18 +1,38 @@
 "use client";
-import { Status, STATUS_LABELS } from "@/lib/api";
+import { Status, STATUS_LABELS, Term, TERMS } from "@/lib/api";
 
 const ALL_STATUSES: (Status | "all")[] = ["all", "saved", "applied", "oa", "interview", "offer", "rejected"];
 
 interface Props {
   status: Status | "all";
   company: string;
+  term: Term;
   onStatusChange: (s: Status | "all") => void;
   onCompanyChange: (c: string) => void;
+  onTermChange: (t: Term) => void;
 }
 
-export function FilterBar({ status, company, onStatusChange, onCompanyChange }: Props) {
+export function FilterBar({
+  status,
+  company,
+  term,
+  onStatusChange,
+  onCompanyChange,
+  onTermChange,
+}: Props) {
   return (
     <div className="flex flex-wrap gap-3 items-center">
+      <select
+        className="input text-sm w-44"
+        value={term}
+        onChange={(e) => onTermChange(e.target.value as Term)}
+      >
+        {TERMS.map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </select>
       <div className="flex rounded-lg border border-gray-200 overflow-hidden bg-white">
         {ALL_STATUSES.map((s) => (
           <button
