@@ -11,6 +11,7 @@ router = APIRouter(prefix="/applications", tags=["applications"])
 def list_applications(
     status: Optional[StatusEnum] = None,
     company: Optional[str] = None,
+    term: Optional[str] = None,
     session: Session = Depends(get_session),
 ):
     q = select(Application)
@@ -18,6 +19,8 @@ def list_applications(
         q = q.where(Application.status == status)
     if company:
         q = q.where(Application.company.ilike(f"%{company}%"))
+    if term:
+        q = q.where(Application.term == term)
     return session.exec(q.order_by(Application.date_saved.desc())).all()
 
 
