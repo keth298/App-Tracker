@@ -28,6 +28,7 @@ class Application(SQLModel, table=True):
     notes: Optional[str] = None
     job_description: Optional[str] = None
     fit_score: Optional[float] = None
+    term: Optional[str] = None
 
 
 class ApplicationCreate(SQLModel):
@@ -42,6 +43,7 @@ class ApplicationCreate(SQLModel):
     deadline: Optional[date] = None
     notes: Optional[str] = None
     job_description: Optional[str] = None
+    term: Optional[str] = None
 
 
 class ApplicationUpdate(SQLModel):
@@ -57,6 +59,7 @@ class ApplicationUpdate(SQLModel):
     notes: Optional[str] = None
     job_description: Optional[str] = None
     fit_score: Optional[float] = None
+    term: Optional[str] = None
 
 
 class Profile(SQLModel, table=True):
