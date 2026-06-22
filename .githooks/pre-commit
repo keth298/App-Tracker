@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Security guardrail: block commits that would leak secrets, databases, or personal data.
+# Installed via: git config core.hooksPath .githooks
+set -euo pipefail
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+block=0
+
+# 1) Block sensitive PATHS by name/location (single case arm; bash 3.2 compatible).
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case "$f" in
+    .env|*/.env|.env.*|*/.env.*|\
+    *.db|*.sqlite|*.sqlite3|\
+    *.pem|*.key|\
+    *token.json|*credentials*.json|gmail_token.json|gmail_credentials.json|\
+    corpus/*|*/corpus/*|docs/*|*/docs/*|.superpowers/*)
+      echo "BLOCKED (sensitive path): $f"
+      block=1
+      ;;
+  esac
+done <<< "$staged"
+
+# 2) Block sensitive CONTENT (API keys / private keys) in the staged additions.
+patterns='gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+added=$(git diff --cached -U0 | grep -E '^\+' || true)
+if printf '%s' "$added" | grep -EI "$patterns" >/dev/null 2>&1; then
+  echo "BLOCKED: a staged change contains something that looks like an API key or private key."
+  printf '%s' "$added" | grep -EnI "$patterns" | sed 's/^/  /' | head -20
+  block=1
+fi
+
+if [ "$block" -ne 0 ]; then
+  echo ""
+  echo "Commit aborted by .githooks/pre-commit (security guardrail)."
+  echo "If a match is a genuine false positive, bypass intentionally with: git commit --no-verify"
+  exit 1
+fi
+exit 0

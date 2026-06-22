@@ -22,3 +22,25 @@ frontend/.env.local
 CLAUDE.md
 CLAUDE\ \(1\).md
 .claude/
+
+# ---- Security hardening: never publish secrets, databases, or personal data ----
+# Secrets / credentials (defense in depth — match anywhere, not just backend/)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*token.json
+*credentials*.json
+gmail_token.json
+gmail_credentials.json
+
+# Databases / local data stores
+*.db
+*.sqlite
+*.sqlite3
+
+# Personal data — local-only, single-user app. Do NOT commit.
+corpus/
+docs/
+.superpowers/
