@@ -1,5 +1,5 @@
 import pytest
-from app.services.scrape.github_lists import _strip_md, _extract_url
+from app.services.scrape.sources import _strip_md, _extract_url
 
 
 def test_strip_md_link():
