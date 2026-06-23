@@ -37,6 +37,8 @@ class Application(SQLModel, table=True):
     ats_score: Optional[int] = None
     ats_missing: Optional[str] = None
     ats_gaps: Optional[str] = None
+    resume_content: Optional[str] = None
+    grad_year: Optional[int] = None
 
 
 class ApplicationCreate(SQLModel):
@@ -75,6 +77,8 @@ class ApplicationUpdate(SQLModel):
     ats_score: Optional[int] = None
     ats_missing: Optional[str] = None
     ats_gaps: Optional[str] = None
+    resume_content: Optional[str] = None
+    grad_year: Optional[int] = None
 
 
 class Profile(SQLModel, table=True):
@@ -94,6 +98,7 @@ class Profile(SQLModel, table=True):
     experience_structured: Optional[str] = None
     skills_list: Optional[str] = None
     education_structured: Optional[str] = None
+    default_grad_year: Optional[int] = None
 
 
 class ProfileUpdate(SQLModel):
@@ -111,6 +116,7 @@ class ProfileUpdate(SQLModel):
     experience_structured: Optional[str] = None
     skills_list: Optional[str] = None
     education_structured: Optional[str] = None
+    default_grad_year: Optional[int] = None
 
 
 class PastAnswer(SQLModel, table=True):
