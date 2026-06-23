@@ -14,6 +14,9 @@ _GUARD_REASONS = {
     "clearance": "Clearance checkbox present",
 }
 
+_GREENHOUSE_SUCCESS = ("/confirmation", "thank you", "application submitted", "application received")
+_LEVER_SUCCESS = ("thank-you", "thank you", "application submitted", "application received")
+
 
 def _detect_board(url: str) -> Optional[str]:
     if not url:
@@ -26,22 +29,42 @@ def _detect_board(url: str) -> Optional[str]:
     return None
 
 
-def _check_guards(page_content: str) -> Optional[str]:
-    low = page_content.lower()
-    if "sign in" in low or "log in" in low or "login" in low:
-        if "password" in low:
-            return "login"
-    if "captcha" in low or "recaptcha" in low or "hcaptcha" in low:
+async def _check_guards(page) -> Optional[str]:
+    """Return a guard key if the page should block submission, else None."""
+    content = (await page.content()).lower()
+    url = page.url.lower()
+
+    if "sign in" in content or ("log in" in content and "password" in content):
+        return "login"
+
+    if "captcha" in content or "recaptcha" in content or "hcaptcha" in content:
         return "captcha"
+
     eeo_phrases = ["equal employment opportunity", "race/ethnicity", "veteran status", "disability status"]
-    if any(p in low for p in eeo_phrases):
+    if any(p in content for p in eeo_phrases):
         return "eeo"
-    auth_phrases = ["authorized to work", "work authorization", "visa sponsorship required", "require sponsorship"]
-    if any(p in low for p in auth_phrases):
+
+    # Work-auth and clearance: scope to form label text only to avoid false positives
+    # from job description body that merely mentions these terms.
+    label_texts = [
+        (await el.text_content() or "").lower()
+        for el in await page.query_selector_all("label, legend, .question-label, .field-label")
+    ]
+    label_blob = " ".join(label_texts)
+
+    auth_phrases = ["authorized to work", "work authorization", "require sponsorship", "visa sponsorship required"]
+    if any(p in label_blob for p in auth_phrases):
         return "work_auth"
-    clearance_phrases = ["security clearance", "clearance level", "secret clearance", "top secret"]
-    if any(p in low for p in clearance_phrases):
+
+    clearance_phrases = [
+        "do you hold", "do you have a", "possess a", "current clearance",
+        "active clearance", "security clearance level",
+    ]
+    if any(p in label_blob for p in clearance_phrases) and any(
+        c in label_blob for c in ("secret", "top secret", "ts/sci", "clearance")
+    ):
         return "clearance"
+
     return None
 
 
@@ -65,9 +88,15 @@ async def _submit_greenhouse(page, prefilled: dict, resume_path: Optional[str]) 
             await file_input.set_input_files(resume_path)
 
     submit = await page.query_selector("input[type='submit'], button[type='submit']")
-    if submit:
-        await submit.click()
-        await page.wait_for_load_state("networkidle", timeout=15000)
+    if not submit:
+        raise RuntimeError("No submit button found on Greenhouse form")
+    await submit.click()
+    await page.wait_for_load_state("networkidle", timeout=15000)
+
+    final_url = page.url.lower()
+    final_content = (await page.content()).lower()
+    if not any(sig in final_url or sig in final_content for sig in _GREENHOUSE_SUCCESS):
+        raise RuntimeError(f"Greenhouse submission unconfirmed (url={page.url})")
 
 
 async def _submit_lever(page, prefilled: dict, resume_path: Optional[str]) -> None:
@@ -86,9 +115,15 @@ async def _submit_lever(page, prefilled: dict, resume_path: Optional[str]) -> No
             await file_input.set_input_files(resume_path)
 
     submit = await page.query_selector("button[type='submit'], .submit-app-btn")
-    if submit:
-        await submit.click()
-        await page.wait_for_load_state("networkidle", timeout=15000)
+    if not submit:
+        raise RuntimeError("No submit button found on Lever form")
+    await submit.click()
+    await page.wait_for_load_state("networkidle", timeout=15000)
+
+    final_url = page.url.lower()
+    final_content = (await page.content()).lower()
+    if not any(sig in final_url or sig in final_content for sig in _LEVER_SUCCESS):
+        raise RuntimeError(f"Lever submission unconfirmed (url={page.url})")
 
 
 async def auto_submit(
@@ -99,11 +134,7 @@ async def auto_submit(
     """
     Attempt auto-submission for Greenhouse/Lever simple forms.
 
-    Returns a dict with keys:
-      - success: bool
-      - guard: str | None  (reason submission was aborted)
-      - board: str | None
-      - error: str | None
+    Returns {success, guard, board, error}.
     """
     board = _detect_board(posting_url)
     if board not in ("greenhouse", "lever"):
@@ -123,16 +154,14 @@ async def auto_submit(
 
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(headless=True)
-        context = await browser.new_context()
-        page = await context.new_page()
-
         try:
-            await page.goto(posting_url, timeout=20000, wait_until="domcontentloaded")
-            content = await page.content()
+            context = await browser.new_context()
+            page = await context.new_page()
 
-            guard = _check_guards(content)
+            await page.goto(posting_url, timeout=20000, wait_until="domcontentloaded")
+
+            guard = await _check_guards(page)
             if guard:
-                await browser.close()
                 return {"success": False, "guard": _GUARD_REASONS[guard], "board": board, "error": None}
 
             if board == "greenhouse":
@@ -141,10 +170,9 @@ async def auto_submit(
                 await _submit_lever(page, prefilled, resume_path)
 
         except Exception as exc:
-            await browser.close()
             logger.exception("submit error for %s", posting_url)
             return {"success": False, "guard": None, "board": board, "error": str(exc)}
-
-        await browser.close()
+        finally:
+            await browser.close()
 
     return {"success": True, "guard": None, "board": board, "error": None}
