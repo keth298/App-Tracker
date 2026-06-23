@@ -1,6 +1,6 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, Application, ApplicationCreate, Status, Term } from "@/lib/api";
+import { api, Application, ApplicationCreate, QueueItem, Status, Term } from "@/lib/api";
 
 export function useApplications(status?: Status, company?: string, term?: Term) {
   return useQuery<Application[]>({
@@ -71,5 +71,27 @@ export function useScoreApplication() {
     mutationFn: (id: number) =>
       api.post(`/scrape/score/${id}`).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["applications"] }),
+  });
+}
+
+export function useQueue() {
+  return useQuery<QueueItem[]>({
+    queryKey: ["queue"],
+    queryFn: async () => {
+      const { data } = await api.get("/applications/queue");
+      return data;
+    },
+  });
+}
+
+export function useMarkApplied() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      api.post(`/applications/${id}/mark-applied`).then((r) => r.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["queue"] });
+      qc.invalidateQueries({ queryKey: ["applications"] });
+    },
   });
 }

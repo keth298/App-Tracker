@@ -8,8 +8,9 @@ import { DetailPanel } from "@/components/DetailPanel";
 import { AddApplicationModal } from "@/components/AddApplicationModal";
 import { FilterBar } from "@/components/FilterBar";
 import { ScrapeBar } from "@/components/ScrapeBar";
+import { QueueTab } from "@/components/QueueTab";
 
-type View = "table" | "flow";
+type View = "table" | "flow" | "queue";
 
 export default function Home() {
   const [view, setView] = useState<View>("table");
@@ -49,6 +50,12 @@ export default function Home() {
               >
                 Flow
               </button>
+              <button
+                onClick={() => setView("queue")}
+                className={`px-3 py-1.5 text-xs font-medium ${view === "queue" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+              >
+                Queue
+              </button>
             </div>
             <button className="btn-primary text-sm" onClick={() => setAddOpen(true)}>
               + Add
@@ -73,7 +80,9 @@ export default function Home() {
       </div>
 
       <main className="flex-1 p-6">
-        {isLoading ? (
+        {view === "queue" ? (
+          <QueueTab />
+        ) : isLoading ? (
           <div className="text-center py-16 text-gray-400">Loading...</div>
         ) : view === "table" ? (
           <ApplicationTable apps={apps} onSelect={setSelected} />

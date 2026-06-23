@@ -82,3 +82,18 @@ export const STATUS_COLORS: Record<Status, string> = {
   offer: "bg-green-100 text-green-700",
   rejected: "bg-red-100 text-red-700",
 };
+
+export interface QueueItem {
+  id: number;
+  company: string;
+  role: string;
+  location?: string;
+  posting_url?: string;
+  cover_letter?: string;
+  prefilled_data?: string;
+  tailored_resume_path?: string;
+  ats_score?: number;
+  ats_gaps?: string;
+  ats_missing?: string;
+  approval_state?: string;
+}
