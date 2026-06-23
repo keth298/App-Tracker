@@ -1,5 +1,8 @@
+import os
+from datetime import date as date_type
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 from ..db import get_session
 from ..models import Application, ApplicationCreate, ApplicationUpdate, StatusEnum
@@ -31,6 +34,61 @@ def create_application(app: ApplicationCreate, session: Session = Depends(get_se
     session.commit()
     session.refresh(db_app)
     return db_app
+
+
+@router.get("/queue")
+def list_queue(session: Session = Depends(get_session)):
+    apps = session.exec(
+        select(Application)
+        .where(Application.approval_state == "queued_manual")
+        .order_by(Application.date_saved.desc())
+    ).all()
+    return [
+        {
+            "id": a.id,
+            "company": a.company,
+            "role": a.role,
+            "location": a.location,
+            "posting_url": a.posting_url,
+            "cover_letter": a.cover_letter,
+            "prefilled_data": a.prefilled_data,
+            "tailored_resume_path": a.tailored_resume_path,
+            "ats_score": a.ats_score,
+            "ats_gaps": a.ats_gaps,
+            "ats_missing": a.ats_missing,
+            "approval_state": a.approval_state,
+        }
+        for a in apps
+    ]
+
+
+@router.post("/{app_id}/mark-applied", response_model=Application)
+def mark_applied(app_id: int, session: Session = Depends(get_session)):
+    app = session.get(Application, app_id)
+    if not app:
+        raise HTTPException(status_code=404, detail="Application not found")
+    app.status = StatusEnum.applied
+    app.approval_state = "submitted"
+    app.date_applied = date_type.today()
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    return app
+
+
+@router.get("/{app_id}/resume")
+def get_resume(app_id: int, session: Session = Depends(get_session)):
+    app = session.get(Application, app_id)
+    if not app:
+        raise HTTPException(status_code=404, detail="Application not found")
+    path = app.tailored_resume_path
+    if not path or not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="Resume file not found")
+    return FileResponse(
+        path,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        filename=os.path.basename(path),
+    )
 
 
 @router.get("/{app_id}", response_model=Application)
