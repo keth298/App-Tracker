@@ -29,6 +29,14 @@ class Application(SQLModel, table=True):
     job_description: Optional[str] = None
     fit_score: Optional[float] = None
     term: Optional[str] = None
+    # ATS / queue fields
+    approval_state: Optional[str] = None
+    cover_letter: Optional[str] = None
+    prefilled_data: Optional[str] = None
+    tailored_resume_path: Optional[str] = None
+    ats_score: Optional[int] = None
+    ats_missing: Optional[str] = None
+    ats_gaps: Optional[str] = None
 
 
 class ApplicationCreate(SQLModel):
@@ -60,6 +68,13 @@ class ApplicationUpdate(SQLModel):
     job_description: Optional[str] = None
     fit_score: Optional[float] = None
     term: Optional[str] = None
+    approval_state: Optional[str] = None
+    cover_letter: Optional[str] = None
+    prefilled_data: Optional[str] = None
+    tailored_resume_path: Optional[str] = None
+    ats_score: Optional[int] = None
+    ats_missing: Optional[str] = None
+    ats_gaps: Optional[str] = None
 
 
 class Profile(SQLModel, table=True):
@@ -75,6 +90,10 @@ class Profile(SQLModel, table=True):
     skills: Optional[str] = None
     clearance: Optional[str] = None
     rotc: Optional[bool] = None
+    # Structured fields for resume tailoring
+    experience_structured: Optional[str] = None
+    skills_list: Optional[str] = None
+    education_structured: Optional[str] = None
 
 
 class ProfileUpdate(SQLModel):
@@ -89,6 +108,9 @@ class ProfileUpdate(SQLModel):
     skills: Optional[str] = None
     clearance: Optional[str] = None
     rotc: Optional[bool] = None
+    experience_structured: Optional[str] = None
+    skills_list: Optional[str] = None
+    education_structured: Optional[str] = None
 
 
 class PastAnswer(SQLModel, table=True):
