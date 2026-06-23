@@ -153,8 +153,9 @@ async def auto_submit(
         return {"success": False, "guard": None, "board": board, "error": "playwright not installed"}
 
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(headless=True)
+        browser = None
         try:
+            browser = await pw.chromium.launch(headless=True)
             context = await browser.new_context()
             page = await context.new_page()
 
@@ -173,6 +174,7 @@ async def auto_submit(
             logger.exception("submit error for %s", posting_url)
             return {"success": False, "guard": None, "board": board, "error": str(exc)}
         finally:
-            await browser.close()
+            if browser:
+                await browser.close()
 
     return {"success": True, "guard": None, "board": board, "error": None}
