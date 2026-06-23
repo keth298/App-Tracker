@@ -45,8 +45,12 @@ export function QueueCard({ item }: Props) {
   }
 
   function handleOpenAutofill() {
-    if (item.posting_url) window.open(item.posting_url, "_blank");
-    if (item.cover_letter) navigator.clipboard.writeText(item.cover_letter);
+    const write = item.cover_letter
+      ? navigator.clipboard.writeText(item.cover_letter)
+      : Promise.resolve();
+    write.catch(() => {}).finally(() => {
+      if (item.posting_url) window.open(item.posting_url, "_blank");
+    });
   }
 
   return (
@@ -105,13 +109,15 @@ export function QueueCard({ item }: Props) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <a
-          href={resumeUrl}
-          download
-          className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium"
-        >
-          Download Resume
-        </a>
+        {item.tailored_resume_path && (
+          <a
+            href={resumeUrl}
+            download
+            className="text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium"
+          >
+            Download Resume
+          </a>
+        )}
         <button
           onClick={handleOpenAutofill}
           className="text-xs px-3 py-1.5 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50 font-medium"
