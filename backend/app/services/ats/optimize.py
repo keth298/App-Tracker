@@ -45,14 +45,13 @@ async def build_tailored_resume(
 
         try:
             file_path = render_resume(content, output_dir=output_dir, fmt=settings.resume_format)
+            resume_text = _docx_to_text(file_path)
+            result = score_resume(resume_text, requirements)
+            score = result["score"]
+            missing = result["missing"]
         except Exception as e:
-            logger.warning(f"[optimize] render failed (iter {iteration}): {e}")
+            logger.warning(f"[optimize] render/score failed (iter {iteration}): {e}")
             break
-
-        resume_text = _docx_to_text(file_path)
-        result = score_resume(resume_text, requirements)
-        score = result["score"]
-        missing = result["missing"]
 
         logger.info(f"[optimize] iter={iteration} score={score} missing={missing}")
 
@@ -77,7 +76,7 @@ def _render_fallback(profile, output_dir: str) -> dict:
     content["links"].setdefault("email", profile.email or "")
     content["links"].setdefault("phone", profile.phone or "")
     try:
-        file_path = render_resume(content, output_dir=output_dir)
+        file_path = render_resume(content, output_dir=output_dir, fmt=settings.resume_format)
     except Exception as e:
         logger.error(f"[optimize] fallback render failed: {e}")
         file_path = ""
