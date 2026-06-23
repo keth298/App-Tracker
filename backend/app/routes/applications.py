@@ -1,11 +1,13 @@
+import json
 import os
+import re
 from datetime import date as date_type
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 from ..db import get_session
-from ..models import Application, ApplicationCreate, ApplicationUpdate, StatusEnum
+from ..models import Application, ApplicationCreate, ApplicationUpdate, Profile, StatusEnum
 from ..services.submit import auto_submit
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -58,6 +60,7 @@ def list_queue(session: Session = Depends(get_session)):
             "ats_gaps": a.ats_gaps,
             "ats_missing": a.ats_missing,
             "approval_state": a.approval_state,
+            "grad_year": a.grad_year,
         }
         for a in apps
     ]
@@ -78,13 +81,32 @@ def mark_applied(app_id: int, session: Session = Depends(get_session)):
 
 
 @router.get("/{app_id}/resume")
-def get_resume(app_id: int, session: Session = Depends(get_session)):
+def get_resume(
+    app_id: int,
+    grad_year: Optional[int] = Query(None),
+    session: Session = Depends(get_session),
+):
     app = session.get(Application, app_id)
     if not app:
         raise HTTPException(status_code=404, detail="Application not found")
-    path = app.tailored_resume_path
+
+    profile = session.exec(select(Profile)).first()
+    default_year = profile.default_grad_year if (profile and profile.default_grad_year) else 2028
+    year = grad_year or app.grad_year or default_year
+
+    if app.resume_content:
+        content = json.loads(app.resume_content)
+        edu = content.get("education", [])
+        if edu and edu[0].get("end"):
+            edu[0]["end"] = re.sub(r"\d{4}", str(year), edu[0]["end"])
+        from ..services.ats.render import render_resume
+        path = render_resume(content)
+    else:
+        path = app.tailored_resume_path
+
     if not path or not os.path.exists(path):
         raise HTTPException(status_code=404, detail="Resume file not found")
+
     return FileResponse(
         path,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",

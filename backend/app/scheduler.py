@@ -93,6 +93,7 @@ async def _process_new_qualifiers():
                 row.cover_letter = cover_letter
                 row.prefilled_data = prefilled
                 row.tailored_resume_path = result["file_path"]
+                row.resume_content = json.dumps(result["content"])
                 row.ats_score = result["score"]
                 row.ats_missing = json.dumps(result["missing"])
                 row.ats_gaps = json.dumps(result["gaps"])
