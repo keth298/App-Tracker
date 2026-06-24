@@ -1,0 +1,27 @@
+{
+  "name": "internship-tracker-app",
+  "version": "1.0.0",
+  "description": "Ethan's internship tracker — macOS menu bar app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac"
+  },
+  "dependencies": {
+    "menubar": "^9.0.1"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ethan.internship-tracker",
+    "productName": "Internship Tracker",
+    "directories": { "output": "dist" },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": "dmg"
+    },
+    "files": ["main.js", "preload.js", "icon.png"]
+  }
+}

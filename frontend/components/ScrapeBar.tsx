@@ -13,7 +13,7 @@ export function ScrapeBar() {
     if (result.status === "saved") {
       setUrl("");
     } else if (result.status === "exists") {
-      alert("This posting is already tracked.");
+      alert("Already tracked.");
     } else if (result.error) {
       alert(result.error);
     }
@@ -22,14 +22,14 @@ export function ScrapeBar() {
   return (
     <form onSubmit={submit} className="flex gap-2">
       <input
-        className="input flex-1 text-sm"
+        className="input flex-1 text-xs py-1.5"
         type="url"
-        placeholder="Paste a Greenhouse, Lever, or Ashby posting URL..."
+        placeholder="Paste Greenhouse, Lever, or Ashby URL…"
         value={url}
         onChange={(e) => setUrl(e.target.value)}
       />
-      <button type="submit" className="btn-primary text-sm" disabled={scrape.isPending}>
-        {scrape.isPending ? "Scraping..." : "Save Posting"}
+      <button type="submit" className="btn-primary text-xs px-3 py-1.5 shrink-0" disabled={scrape.isPending}>
+        {scrape.isPending ? "…" : "Save"}
       </button>
     </form>
   );

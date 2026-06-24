@@ -64,7 +64,7 @@ export function FlowSankey({ apps }: Props) {
 
   if (!graph) {
     return (
-      <div className="text-center py-16 text-gray-400">
+      <div className="text-center py-16 text-lo">
         No applied/interviewed/offer/rejected rows in this term yet.
       </div>
     );
@@ -73,7 +73,7 @@ export function FlowSankey({ apps }: Props) {
   const linkPath = sankeyLinkHorizontal<SNode, SLink>();
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 overflow-x-auto">
+    <div className="rounded-xl border border-stroke bg-card p-4 overflow-x-auto">
       <svg width={width} height={height} className="mx-auto">
         <g fill="none">
           {graph.links.map((link, i) => {
@@ -109,7 +109,7 @@ export function FlowSankey({ apps }: Props) {
                   y={((node.y0 ?? 0) + (node.y1 ?? 0)) / 2}
                   dy="0.35em"
                   textAnchor={(node.x0 ?? 0) < width / 2 ? "start" : "end"}
-                  className="fill-gray-700 text-xs"
+                  className="fill-mid text-xs"
                 >
                   {node.name} {nodeValue(node)}
                 </text>

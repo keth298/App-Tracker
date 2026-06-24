@@ -12,6 +12,9 @@ block=0
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
+    .env.example|*/.env.example)
+      # .env.example is a template file with no secrets; allow it
+      ;;
     .env|*/.env|.env.*|*/.env.*|\
     *.db|*.sqlite|*.sqlite3|\
     *.pem|*.key|\

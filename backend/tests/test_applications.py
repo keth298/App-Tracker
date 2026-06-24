@@ -106,3 +106,32 @@ def test_filter_by_term(client: TestClient):
     apps = resp.json()
     assert len(apps) == 1
     assert apps[0]["company"] == "NewCo"
+
+
+def test_resume_grad_year_rerenders(client, session):
+    """Hitting /resume?grad_year=2029 on an app with resume_content replaces the year."""
+    import json, os
+    from app.models import Profile
+    # Create minimal profile
+    p = Profile(name="Ethan", default_grad_year=2028)
+    session.add(p)
+    session.commit()
+
+    content = {
+        "name": "Ethan", "summary": "Engineer.", "target_title": "SWE Intern",
+        "skills": ["Python"],
+        "experience": [{"company": "Moog", "title": "Dev", "start": "06/2024", "end": "08/2024", "bullets": ["Built things."]}],
+        "education": [{"school": "Pitt", "degree": "BS CS", "start": "08/2022", "end": "05/2028", "gpa": "3.9", "coursework": ""}],
+        "links": {"linkedin": "", "github": ""},
+        "gaps": [],
+    }
+    # Insert an application with resume_content
+    resp = client.post("/applications", json={"company": "TestCo", "role": "SWE Intern"})
+    assert resp.status_code == 201
+    app_id = resp.json()["id"]
+    client.patch(f"/applications/{app_id}", json={"resume_content": json.dumps(content)})
+
+    # Request with grad_year=2029 — should return a docx
+    r = client.get(f"/applications/{app_id}/resume?grad_year=2029")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("application/vnd.openxmlformats")

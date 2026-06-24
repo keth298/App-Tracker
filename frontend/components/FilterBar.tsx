@@ -1,7 +1,9 @@
 "use client";
 import { Status, STATUS_LABELS, Term, TERMS } from "@/lib/api";
 
-const ALL_STATUSES: (Status | "all")[] = ["all", "saved", "applied", "oa", "interview", "offer", "rejected"];
+const ALL_STATUSES: (Status | "all")[] = [
+  "all", "saved", "applied", "oa", "interview", "offer", "rejected",
+];
 
 interface Props {
   status: Status | "all";
@@ -12,49 +14,42 @@ interface Props {
   onTermChange: (t: Term | "all") => void;
 }
 
-export function FilterBar({
-  status,
-  company,
-  term,
-  onStatusChange,
-  onCompanyChange,
-  onTermChange,
-}: Props) {
+export function FilterBar({ status, company, term, onStatusChange, onCompanyChange, onTermChange }: Props) {
   return (
-    <div className="flex flex-wrap gap-3 items-center">
-      <select
-        className="input text-sm w-44"
-        value={term}
-        onChange={(e) => onTermChange(e.target.value as Term | "all")}
-      >
-        <option value="all">All</option>
-        {TERMS.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
-      <div className="flex rounded-lg border border-gray-200 overflow-hidden bg-white">
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-1 flex-wrap">
         {ALL_STATUSES.map((s) => (
           <button
             key={s}
             onClick={() => onStatusChange(s)}
-            className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors duration-150 ${
               status === s
-                ? "bg-blue-600 text-white"
-                : "text-gray-600 hover:bg-gray-50"
+                ? "bg-accent text-white"
+                : "text-mid hover:bg-raised border border-stroke"
             }`}
           >
             {s === "all" ? "All" : STATUS_LABELS[s]}
           </button>
         ))}
       </div>
-      <input
-        className="input text-sm w-48"
-        placeholder="Filter by company..."
-        value={company}
-        onChange={(e) => onCompanyChange(e.target.value)}
-      />
+      <div className="flex gap-2">
+        <input
+          className="input flex-1 text-xs py-1.5"
+          placeholder="Company…"
+          value={company}
+          onChange={(e) => onCompanyChange(e.target.value)}
+        />
+        <select
+          className="input w-32 text-xs py-1.5"
+          value={term}
+          onChange={(e) => onTermChange(e.target.value as Term | "all")}
+        >
+          <option value="all">All terms</option>
+          {TERMS.map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 }

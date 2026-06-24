@@ -1,4 +1,8 @@
 // Content script: listens for autofill messages from popup
+// TODO(slice-12): when msg.type === "autofill" and msg.prefilled_data is present,
+// parse prefilled_data (JSON from /applications/queue) and use it to fill fields
+// instead of (or in addition to) msg.profile. See backend/app/services/submit.py
+// for the field map used by the Playwright-based auto-submitter.
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "autofill") {
     autofill(msg.profile, msg.board);
