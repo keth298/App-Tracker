@@ -75,12 +75,12 @@ export type Term = "Summer 2026" | "Fall 2026" | "Spring 2027" | "Summer 2027";
 export const TERMS: Term[] = ["Summer 2026", "Fall 2026", "Spring 2027", "Summer 2027"];
 
 export const STATUS_COLORS: Record<Status, string> = {
-  saved: "bg-slate-100 text-slate-700",
-  applied: "bg-blue-100 text-blue-700",
-  oa: "bg-purple-100 text-purple-700",
-  interview: "bg-amber-100 text-amber-700",
-  offer: "bg-green-100 text-green-700",
-  rejected: "bg-red-100 text-red-700",
+  saved:     "bg-raised text-mid",
+  applied:   "bg-accent/20 text-accent",
+  oa:        "bg-purple-900/40 text-purple-300",
+  interview: "bg-warn/20 text-warn",
+  offer:     "bg-ok/20 text-ok",
+  rejected:  "bg-bad/20 text-bad",
 };
 
 export interface QueueItem {
@@ -96,4 +96,5 @@ export interface QueueItem {
   ats_gaps?: string;
   ats_missing?: string;
   approval_state?: string;
+  grad_year?: number;
 }

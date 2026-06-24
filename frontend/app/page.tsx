@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useApplications } from "@/hooks/useApplications";
 import { Application, Status, Term } from "@/lib/api";
-import { ApplicationTable } from "@/components/ApplicationTable";
+import { ApplicationList } from "@/components/ApplicationList";
 import { FlowSankey } from "@/components/FlowSankey";
 import { DetailPanel } from "@/components/DetailPanel";
 import { AddApplicationModal } from "@/components/AddApplicationModal";
@@ -26,73 +26,69 @@ export default function Home() {
     termFilter === "all" ? undefined : termFilter
   );
 
+  const views: View[] = ["table", "flow", "queue"];
+  const viewLabel: Record<View, string> = { table: "Table", flow: "Flow", queue: "Queue" };
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Internship Tracker</h1>
-            <p className="text-xs text-gray-400 mt-0.5">
-              {apps.length} applications · {termFilter}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex rounded-lg border border-gray-200 overflow-hidden">
-              <button
-                onClick={() => setView("table")}
-                className={`px-3 py-1.5 text-xs font-medium ${view === "table" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
-              >
-                Table
-              </button>
-              <button
-                onClick={() => setView("flow")}
-                className={`px-3 py-1.5 text-xs font-medium ${view === "flow" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
-              >
-                Flow
-              </button>
-              <button
-                onClick={() => setView("queue")}
-                className={`px-3 py-1.5 text-xs font-medium ${view === "queue" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
-              >
-                Queue
-              </button>
-            </div>
-            <button className="btn-primary text-sm" onClick={() => setAddOpen(true)}>
-              + Add
-            </button>
-          </div>
-        </div>
+    <div className="flex flex-col h-screen bg-surface overflow-hidden">
+      {/* Header */}
+      <header className="flex items-center justify-between px-4 py-3 border-b border-stroke shrink-0">
+        <span className="text-sm font-semibold text-hi tracking-tight">Internship Tracker</span>
+        <button className="btn-primary text-xs px-3 py-1.5" onClick={() => setAddOpen(true)}>
+          + Add
+        </button>
       </header>
 
-      <div className="px-6 py-3 bg-white border-b border-gray-100">
-        <ScrapeBar />
+      {/* Tab bar */}
+      <div className="flex px-4 py-2 gap-1 border-b border-stroke shrink-0">
+        {views.map((v) => (
+          <button
+            key={v}
+            onClick={() => setView(v)}
+            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors duration-150 ${
+              view === v ? "bg-accent text-white" : "text-mid hover:bg-raised"
+            }`}
+          >
+            {viewLabel[v]}
+          </button>
+        ))}
       </div>
 
-      <div className="px-6 py-3 border-b border-gray-100 bg-white">
-        <FilterBar
-          status={statusFilter}
-          company={companyFilter}
-          term={termFilter}
-          onStatusChange={setStatusFilter}
-          onCompanyChange={setCompanyFilter}
-          onTermChange={setTermFilter}
-        />
-      </div>
+      {/* Filters + scrape (hidden on Queue view) */}
+      {view !== "queue" && (
+        <>
+          <div className="px-4 py-2 border-b border-stroke shrink-0">
+            <ScrapeBar />
+          </div>
+          <div className="px-4 py-2 border-b border-stroke shrink-0">
+            <FilterBar
+              status={statusFilter}
+              company={companyFilter}
+              term={termFilter}
+              onStatusChange={setStatusFilter}
+              onCompanyChange={setCompanyFilter}
+              onTermChange={setTermFilter}
+            />
+          </div>
+        </>
+      )}
 
-      <main className="flex-1 p-6">
+      {/* Content */}
+      <main className="relative flex-1 overflow-y-auto">
         {view === "queue" ? (
           <QueueTab />
         ) : isLoading ? (
-          <div className="text-center py-16 text-gray-400">Loading...</div>
+          <div className="flex items-center justify-center h-full text-lo text-sm">
+            Loading…
+          </div>
         ) : view === "table" ? (
-          <ApplicationTable apps={apps} onSelect={setSelected} />
+          <ApplicationList apps={apps} onSelect={setSelected} />
         ) : (
           <FlowSankey apps={apps} />
         )}
       </main>
 
       {selected && <DetailPanel app={selected} onClose={() => setSelected(null)} />}
-
       <AddApplicationModal open={addOpen} onClose={() => setAddOpen(false)} />
     </div>
   );
