@@ -49,7 +49,7 @@ export function DetailPanel({ app, onClose }: Props) {
       const text = await genCL.mutateAsync(app.id);
       setGeneratedText(text);
     } catch {
-      setGeneratedText("Error — check that the backend LLM is configured.");
+      setGeneratedText("Error: check that the backend LLM is configured.");
     }
   }
 
@@ -61,7 +61,7 @@ export function DetailPanel({ app, onClose }: Props) {
       const text = await genAns.mutateAsync({ application_id: app.id, question });
       setGeneratedText(text);
     } catch {
-      setGeneratedText("Error — check that the backend LLM is configured.");
+      setGeneratedText("Error: check that the backend LLM is configured.");
     }
   }
 

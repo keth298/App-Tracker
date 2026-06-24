@@ -6,36 +6,35 @@ from datetime import datetime
 
 async def scrape_workday(url: str, session: Session) -> dict:
     async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
-        page = await browser.new_page()
-        await page.goto(url, wait_until="networkidle", timeout=30000)
+        # Use context manager so the browser is always closed, even on exception
+        async with await p.chromium.launch(headless=True) as browser:
+            page = await browser.new_page()
+            await page.goto(url, wait_until="networkidle", timeout=30000)
 
-        title = await page.title()
+            title = await page.title()
 
-        try:
-            title_el = await page.query_selector("h1")
-            if title_el:
-                title = await title_el.inner_text()
-        except Exception:
-            pass
+            try:
+                title_el = await page.query_selector("h1")
+                if title_el:
+                    title = await title_el.inner_text()
+            except Exception:
+                pass
 
-        location = None
-        try:
-            loc_el = await page.query_selector("[data-automation-id='locations']")
-            if loc_el:
-                location = await loc_el.inner_text()
-        except Exception:
-            pass
+            location = None
+            try:
+                loc_el = await page.query_selector("[data-automation-id='locations']")
+                if loc_el:
+                    location = await loc_el.inner_text()
+            except Exception:
+                pass
 
-        description = None
-        try:
-            desc_el = await page.query_selector("[data-automation-id='jobPostingDescription']")
-            if desc_el:
-                description = (await desc_el.inner_text())[:5000]
-        except Exception:
-            pass
-
-        await browser.close()
+            description = None
+            try:
+                desc_el = await page.query_selector("[data-automation-id='jobPostingDescription']")
+                if desc_el:
+                    description = (await desc_el.inner_text())[:5000]
+            except Exception:
+                pass
 
     existing = session.exec(
         select(Application).where(Application.posting_url == url)

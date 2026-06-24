@@ -30,7 +30,7 @@ export default function Home() {
   const [view, setView] = useState<View>("table");
   const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
   const [companyFilter, setCompanyFilter] = useState("");
-  const [termFilter, setTermFilter] = useState<Term | "all">("Summer 2027");
+  const [termFilter, setTermFilter] = useState<Term | "all">("all");
   const [selected, setSelected] = useState<Application | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
@@ -39,6 +39,8 @@ export default function Home() {
     companyFilter || undefined,
     termFilter === "all" ? undefined : termFilter
   );
+  // Unfiltered — Sankey needs the full pipeline, not whatever the user has filtered
+  const { data: allApps = [] } = useApplications();
   const { data: queue = [] } = useQueue();
 
   return (
@@ -127,7 +129,7 @@ export default function Home() {
             <ApplicationList apps={apps} onSelect={setSelected} />
           )
         ) : (
-          <FlowSankey apps={apps} />
+          <FlowSankey apps={allApps} />
         )}
 
         {selected && <DetailPanel app={selected} onClose={() => setSelected(null)} />}

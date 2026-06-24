@@ -77,7 +77,7 @@ export function QueueCard({ item }: Props) {
                 rel="noreferrer"
                 className="text-xs text-accent hover:underline truncate max-w-[180px]"
               >
-                {new URL(item.posting_url).hostname}
+                {(() => { try { return new URL(item.posting_url).hostname; } catch { return item.posting_url; } })()}
               </a>
             )}
           </div>

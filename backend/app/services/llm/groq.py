@@ -15,6 +15,6 @@ class GroqLLM(LLMBase):
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            max_tokens=2048,
+            max_tokens=4096,
         )
         return resp.choices[0].message.content

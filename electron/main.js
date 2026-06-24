@@ -87,7 +87,7 @@ app.whenReady().then(async () => {
   });
   frontendProc.stderr.on("data", (d) => process.stderr.write(d));
 
-  const frontendOk = await waitForUrl("http://localhost:3000");
+  const frontendOk = await waitForUrl("http://localhost:3000", 60000);
   if (!frontendOk) {
     dialog.showErrorBox(
       "Startup Error",
@@ -97,9 +97,6 @@ app.whenReady().then(async () => {
     app.exit(1);
     return;
   }
-
-  // Give webpack time to finish its first compile before the window loads
-  await new Promise((r) => setTimeout(r, 2000));
 
   // --- Create window ---
   win = new BrowserWindow({

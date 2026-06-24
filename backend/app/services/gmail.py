@@ -1,6 +1,6 @@
 import os
 import re
-from typing import List
+from typing import List, Optional
 from sqlmodel import Session, select
 from ..models import Application, StatusEnum
 from ..config import settings
@@ -95,7 +95,7 @@ def _extract_body(msg: dict) -> str:
     return ""
 
 
-def _detect_status(body: str) -> StatusEnum:
+def _detect_status(body: str) -> Optional[StatusEnum]:
     body_lower = body.lower()
     for status, patterns in STATUS_PATTERNS.items():
         for pattern in patterns:

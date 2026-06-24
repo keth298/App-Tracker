@@ -94,6 +94,8 @@ def _parse_readme_table(text: str, field_map: dict, source_name: str) -> list[di
     in_table = False
     for line in text.split("\n"):
         line = line.strip()
+        if not line:
+            continue  # blank lines inside markdown tables are cosmetic, keep scanning
         if not line.startswith("|"):
             if in_table:
                 break
