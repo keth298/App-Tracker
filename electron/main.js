@@ -1,4 +1,4 @@
-const { app, Tray, BrowserWindow, Menu, dialog } = require("electron");
+const { app, Tray, BrowserWindow, Menu, dialog, nativeImage } = require("electron");
 const { spawn } = require("child_process");
 const path = require("path");
 
@@ -6,6 +6,8 @@ let tray = null;
 let win = null;
 let backendProc = null;
 let frontendProc = null;
+let ignoreNextBlur = false;
+let blurTimer = null;
 
 async function waitForUrl(url, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
@@ -31,18 +33,25 @@ function positionWindowAtTray() {
   const trayBounds = tray.getBounds();
   const winBounds = win.getBounds();
   const x = Math.round(trayBounds.x + trayBounds.width / 2 - winBounds.width / 2);
-  // Place just below the tray icon
   const y = Math.round(trayBounds.y + trayBounds.height + 4);
   win.setPosition(x, y, false);
+}
+
+function showWindow() {
+  positionWindowAtTray();
+  win.show();
+  win.focus();
 }
 
 function toggleWindow() {
   if (win.isVisible()) {
     win.hide();
   } else {
-    positionWindowAtTray();
-    win.show();
-    win.focus();
+    // Ignore the blur that fires when the menu bar captures focus on tray click
+    ignoreNextBlur = true;
+    if (blurTimer) clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => { ignoreNextBlur = false; }, 600);
+    showWindow();
   }
 }
 
@@ -62,7 +71,10 @@ app.whenReady().then(async () => {
 
   const backendOk = await waitForUrl("http://localhost:8000/health");
   if (!backendOk) {
-    dialog.showErrorBox("Startup Error", "Backend failed to start within 30s.\nCheck the Python venv in backend/.");
+    dialog.showErrorBox(
+      "Startup Error",
+      "Backend failed to start within 30s.\nCheck the Python venv in backend/."
+    );
     killAll();
     app.exit(1);
     return;
@@ -77,11 +89,17 @@ app.whenReady().then(async () => {
 
   const frontendOk = await waitForUrl("http://localhost:3000");
   if (!frontendOk) {
-    dialog.showErrorBox("Startup Error", "Frontend failed to start within 30s.\nCheck that npm deps are installed in frontend/.");
+    dialog.showErrorBox(
+      "Startup Error",
+      "Frontend failed to start within 30s.\nRun: cd frontend && npm install"
+    );
     killAll();
     app.exit(1);
     return;
   }
+
+  // Give webpack time to finish its first compile before the window loads
+  await new Promise((r) => setTimeout(r, 2000));
 
   // --- Create window ---
   win = new BrowserWindow({
@@ -101,28 +119,37 @@ app.whenReady().then(async () => {
 
   win.loadURL("http://localhost:3000");
 
-  // Hide when focus is lost (unless devtools are open)
+  // One reload after the first compile settles (eliminates stale manifest)
+  win.webContents.once("did-finish-load", () => {
+    setTimeout(() => {
+      if (win && !win.isDestroyed()) win.webContents.reload();
+    }, 1200);
+  });
+
+  // Hide on blur — suppressed when the blur is from a tray click
   win.on("blur", () => {
+    if (ignoreNextBlur) return;
     if (!win.webContents.isDevToolsFocused()) {
       win.hide();
     }
   });
 
+  // Escape closes the popup
+  win.webContents.on("before-input-event", (_e, input) => {
+    if (input.key === "Escape" && input.type === "keyDown") win.hide();
+  });
+
   // --- Create tray ---
   const iconPath = path.join(__dirname, "icon.png");
-  tray = new Tray(iconPath);
+  const iconImg = nativeImage.createFromPath(iconPath);
+  iconImg.setTemplateImage(true); // macOS auto-inverts for dark/light menu bar
+  tray = new Tray(iconImg);
   tray.setToolTip("Internship Tracker");
 
   const contextMenu = Menu.buildFromTemplate([
-    { label: "Open Tracker", click: () => toggleWindow() },
+    { label: "Open Tracker", click: () => showWindow() },
     { type: "separator" },
-    {
-      label: "Quit",
-      click: () => {
-        killAll();
-        app.quit();
-      },
-    },
+    { label: "Quit", click: () => { killAll(); app.quit(); } },
   ]);
 
   tray.on("click", () => toggleWindow());
