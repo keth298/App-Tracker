@@ -86,9 +86,8 @@ export default function Home() {
         ) : (
           <FlowSankey apps={apps} />
         )}
+        {selected && <DetailPanel app={selected} onClose={() => setSelected(null)} />}
       </main>
-
-      {selected && <DetailPanel app={selected} onClose={() => setSelected(null)} />}
       <AddApplicationModal open={addOpen} onClose={() => setAddOpen(false)} />
     </div>
   );
