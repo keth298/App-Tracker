@@ -31,9 +31,8 @@ export function QueueCard({ item }: Props) {
     try { return item.ats_gaps ? JSON.parse(item.ats_gaps) : []; } catch { return []; }
   })();
 
-  const resumeUrl = item.tailored_resume_path
-    ? `http://localhost:8000/applications/${item.id}/resume?grad_year=${activeYear}`
-    : null;
+  // Always generate the URL — backend falls back to base PDF if no tailored resume
+  const resumeUrl = `http://localhost:8000/applications/${item.id}/resume?grad_year=${activeYear}`;
 
   function handleCopy() {
     if (!item.cover_letter) return;
@@ -137,16 +136,14 @@ export function QueueCard({ item }: Props) {
 
         {/* Action buttons */}
         <div className="flex gap-1.5">
-          {resumeUrl && (
-            <a
-              href={resumeUrl}
-              download
-              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-stroke text-mid hover:bg-raised transition-colors duration-150"
-            >
-              <Download size={12} />
-              Resume
-            </a>
-          )}
+          <a
+            href={resumeUrl}
+            download
+            className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-stroke text-mid hover:bg-raised transition-colors duration-150"
+          >
+            <Download size={12} />
+            Resume
+          </a>
           <button
             onClick={handleOpenAutofill}
             className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-accent/40 text-accent hover:bg-accent/10 transition-colors duration-150"

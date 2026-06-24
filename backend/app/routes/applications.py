@@ -105,13 +105,20 @@ def get_resume(
         path = app.tailored_resume_path
 
     if not path or not os.path.exists(path):
+        # Fall back to the base PDF resume for the requested year
+        base_dir = os.path.join(os.path.dirname(__file__), "..", "..", "resumes")
+        base_path = os.path.join(base_dir, f"base_resume_{year}.pdf")
+        if os.path.exists(base_path):
+            return FileResponse(
+                base_path,
+                media_type="application/pdf",
+                filename=f"Ethan_Kim_Resume_{year}.pdf",
+            )
         raise HTTPException(status_code=404, detail="Resume file not found")
 
-    return FileResponse(
-        path,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        filename=os.path.basename(path),
-    )
+    media_type = "application/pdf" if path.endswith(".pdf") else \
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    return FileResponse(path, media_type=media_type, filename=os.path.basename(path))
 
 
 @router.post("/{app_id}/submit")

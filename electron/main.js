@@ -1,13 +1,13 @@
-const { app, dialog, Menu } = require("electron");
-const { menubar } = require("menubar");
+const { app, Tray, BrowserWindow, Menu, dialog } = require("electron");
 const { spawn } = require("child_process");
 const path = require("path");
 
+let tray = null;
+let win = null;
 let backendProc = null;
 let frontendProc = null;
 
-// Poll url until it responds 200 or timeout expires.
-async function waitForUrl(url, timeoutMs = 15000) {
+async function waitForUrl(url, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -22,23 +22,34 @@ async function waitForUrl(url, timeoutMs = 15000) {
 function killAll() {
   for (const proc of [backendProc, frontendProc]) {
     if (!proc) continue;
-    try {
-      proc.kill("SIGTERM");
-    } catch {}
-    setTimeout(() => {
-      try {
-        proc.kill("SIGKILL");
-      } catch {}
-    }, 3000);
+    try { proc.kill("SIGTERM"); } catch {}
+    setTimeout(() => { try { proc.kill("SIGKILL"); } catch {} }, 3000);
   }
 }
 
-// Prevent the app from quitting when the popup window closes.
+function positionWindowAtTray() {
+  const trayBounds = tray.getBounds();
+  const winBounds = win.getBounds();
+  const x = Math.round(trayBounds.x + trayBounds.width / 2 - winBounds.width / 2);
+  // Place just below the tray icon
+  const y = Math.round(trayBounds.y + trayBounds.height + 4);
+  win.setPosition(x, y, false);
+}
+
+function toggleWindow() {
+  if (win.isVisible()) {
+    win.hide();
+  } else {
+    positionWindowAtTray();
+    win.show();
+    win.focus();
+  }
+}
+
 app.on("window-all-closed", (e) => e.preventDefault());
 app.on("before-quit", killAll);
 
 app.whenReady().then(async () => {
-  // No dock icon — lives only in the menu bar.
   if (app.dock) app.dock.hide();
 
   // --- Start backend ---
@@ -51,10 +62,7 @@ app.whenReady().then(async () => {
 
   const backendOk = await waitForUrl("http://localhost:8000/health");
   if (!backendOk) {
-    dialog.showErrorBox(
-      "Startup Error",
-      "Backend failed to start within 15 seconds.\nCheck that the Python venv is set up in backend/."
-    );
+    dialog.showErrorBox("Startup Error", "Backend failed to start within 30s.\nCheck the Python venv in backend/.");
     killAll();
     app.exit(1);
     return;
@@ -69,41 +77,54 @@ app.whenReady().then(async () => {
 
   const frontendOk = await waitForUrl("http://localhost:3000");
   if (!frontendOk) {
-    dialog.showErrorBox(
-      "Startup Error",
-      "Frontend failed to start within 15 seconds.\nCheck that frontend deps are installed (npm install)."
-    );
+    dialog.showErrorBox("Startup Error", "Frontend failed to start within 30s.\nCheck that npm deps are installed in frontend/.");
     killAll();
     app.exit(1);
     return;
   }
 
-  // --- Create menu bar app ---
-  const mb = menubar({
-    index: "http://localhost:3000",
-    icon: path.join(__dirname, "icon.png"),
-    browserWindow: {
-      width: 420,
-      height: 680,
-      backgroundColor: "#09090B",
-      resizable: false,
-      webPreferences: {
-        preload: path.join(__dirname, "preload.js"),
-        contextIsolation: true,
-      },
+  // --- Create window ---
+  win = new BrowserWindow({
+    width: 420,
+    height: 680,
+    show: false,
+    frame: false,
+    resizable: false,
+    movable: false,
+    skipTaskbar: true,
+    backgroundColor: "#09090B",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
     },
   });
 
-  mb.on("ready", () => {
-    const contextMenu = Menu.buildFromTemplate([
-      {
-        label: "Quit Internship Tracker",
-        click: () => {
-          killAll();
-          app.quit();
-        },
-      },
-    ]);
-    mb.tray.on("right-click", () => mb.tray.popUpContextMenu(contextMenu));
+  win.loadURL("http://localhost:3000");
+
+  // Hide when focus is lost (unless devtools are open)
+  win.on("blur", () => {
+    if (!win.webContents.isDevToolsFocused()) {
+      win.hide();
+    }
   });
+
+  // --- Create tray ---
+  const iconPath = path.join(__dirname, "icon.png");
+  tray = new Tray(iconPath);
+  tray.setToolTip("Internship Tracker");
+
+  const contextMenu = Menu.buildFromTemplate([
+    { label: "Open Tracker", click: () => toggleWindow() },
+    { type: "separator" },
+    {
+      label: "Quit",
+      click: () => {
+        killAll();
+        app.quit();
+      },
+    },
+  ]);
+
+  tray.on("click", () => toggleWindow());
+  tray.on("right-click", () => tray.popUpContextMenu(contextMenu));
 });
