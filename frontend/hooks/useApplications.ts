@@ -95,3 +95,12 @@ export function useMarkApplied() {
     },
   });
 }
+
+export function useSetGradYear() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, grad_year }: { id: number; grad_year: number }) =>
+      api.patch(`/applications/${id}`, { grad_year }).then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["queue"] }),
+  });
+}
