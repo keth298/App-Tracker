@@ -55,6 +55,7 @@ app.whenReady().then(async () => {
       "Startup Error",
       "Backend failed to start within 15 seconds.\nCheck that the Python venv is set up in backend/."
     );
+    killAll();
     app.exit(1);
     return;
   }
