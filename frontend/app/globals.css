@@ -1,38 +1,49 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* ── Design tokens ─────────────────────────────────────────── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface:     #09090B;
+  --color-card:        #18181B;
+  --color-raised:      #27272A;
+  --color-stroke:      #3F3F46;
+  --color-hi:          #FAFAFA;
+  --color-mid:         #A1A1AA;
+  --color-lo:          #52525B;
+  --color-accent:      #3B82F6;
+  --color-accent-d:    #1D4ED8;
+  --color-ok:          #22C55E;
+  --color-warn:        #EAB308;
+  --color-bad:         #EF4444;
+  --font-sans:         var(--font-inter);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* ── Base ───────────────────────────────────────────────────── */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-hi);
+  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
+/* ── Shared utility classes ─────────────────────────────────── */
 .input {
-  @apply block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white;
+  @apply block w-full rounded-lg border border-stroke bg-card px-3 py-2 text-sm text-hi
+    placeholder:text-lo focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent
+    transition-colors duration-150;
 }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors;
+  @apply inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2
+    text-sm font-medium text-white hover:bg-accent-d disabled:opacity-40
+    disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer;
 }
 
 .btn-ghost {
-  @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors;
+  @apply inline-flex items-center justify-center rounded-lg px-4 py-2
+    text-sm font-medium text-mid hover:bg-raised transition-colors duration-150 cursor-pointer;
+}
+
+.btn-danger {
+  @apply inline-flex items-center justify-center rounded-lg px-4 py-2
+    text-sm font-medium text-bad hover:bg-raised transition-colors duration-150 cursor-pointer;
 }
